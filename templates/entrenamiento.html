@@ -1,0 +1,225 @@
+{% extends "layout.html" %}
+
+{% block titulo %}Entrenamiento de Modelos{% endblock %}
+
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/entrenamiento.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<div class="row g-4">
+
+    <!-- Columna izquierda: controles de entrenamiento -->
+    <div class="col-12 col-lg-4 col-xl-3">
+        <div class="tarjeta p-4">
+            <span class="micro-titulo">Configuración</span>
+            <h2 class="h5 fw-bold mt-1 mb-1">Entrenamiento</h2>
+            <p class="texto-suave small mb-4">
+                Algoritmo y partición de datos sobre la base de conocimiento Iris.
+            </p>
+
+            <div class="d-flex align-items-center gap-2 mb-4 p-2 rounded"
+                 style="background: var(--input-bg); border: 1px solid var(--border-color);">
+                <span class="texto-degradado fs-5">📂</span>
+                <span class="texto-suave small mb-0">Fuente de Datos: Lectura en vivo desde archivo físico <strong class="texto-suave">fisheriris.csv</strong></span>
+            </div>
+
+            <form id="formularioEntrenamiento" novalidate>
+                <div class="mb-4">
+                    <label class="form-label" for="algoritmo">Algoritmo</label>
+                    <select class="form-select" id="algoritmo" name="algoritmo" required>
+                        <option value="ID3">ID3 · Árbol de Decisión</option>
+                        <option value="KNN">KNN · K Vecinos Cercanos</option>
+                    </select>
+                    <div class="form-text text-secondary opacity-75 mt-1" style="font-size: 0.8rem;">
+                        Define el método matemático (Árbol lógico o Vecinos cercanos) que aprenderá de los datos.
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="holdout">Hold-Out</label>
+                    <select class="form-select" id="holdout" name="holdout" required>
+                        <option value="70/30">70% Entrenamiento / 30% Prueba</option>
+                        <option value="90/10">90% Entrenamiento / 10% Prueba</option>
+                    </select>
+                    <div class="form-text text-secondary opacity-75 mt-1" style="font-size: 0.8rem;">
+                        Técnica que divide los datos: una parte grande para enseñar al modelo y una pequeña para ponerlo a prueba.
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-accion w-100" id="botonEntrenar">
+                    Entrenar Modelo
+                </button>
+            </form>
+
+            <div id="mensajeError" class="alert alerta-sitio mt-3 d-none" role="alert"></div>
+
+            <div id="indicadorCarga" class="text-center mt-3 d-none">
+                <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+                <span class="texto-suave small ms-2">Entrenando modelo...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna derecha: resultados y desglose del aprendizaje -->
+    <div class="col-12 col-lg-8 col-xl-9">
+        <div id="panelResultados" class="d-none">
+
+            <!-- Desglose del volumen del CSV -->
+            <div class="tarjeta p-3 mb-4 d-flex align-items-center gap-2">
+                <i class="bi bi-database-check texto-degradado fs-4"></i>
+                <span class="texto-suave small mb-0" id="textoVolumen">
+                    Espere un entrenamiento para ver el desglose del CSV.
+                </span>
+            </div>
+
+            <!-- KPIs de métricas -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6">
+                    <div class="tarjeta p-4 h-100">
+                        <span class="kpi-etiqueta">Exactitud</span>
+                        <p class="kpi-valor texto-degradado mb-1" id="valorExactitud">--</p>
+                        <p class="kpi-detalle mb-0" id="detalleExactitud">Espere un entrenamiento</p>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <div class="tarjeta p-4 h-100">
+                        <span class="kpi-etiqueta">F1-Score Macro</span>
+                        <p class="kpi-valor texto-degradado mb-1" id="valorF1">--</p>
+                        <p class="kpi-detalle mb-0" id="detalleF1">Espere un entrenamiento</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parámetros del modelo -->
+            <div id="panelParametros" class="d-none">
+                <div class="tarjeta p-3 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-gear-wide-connected texto-degradado"></i>
+                        <span class="micro-titulo mb-0">Configuración del Modelo</span>
+                    </div>
+                    <p class="texto-suave small mb-2">
+                        Parámetros utilizados durante el entrenamiento. Cada ajuste fue seleccionado por su comportamiento estadístico estándar sobre el dataset Iris.
+                    </p>
+                    <div id="listaParametros" class="d-flex flex-wrap gap-3"></div>
+                </div>
+            </div>
+
+            <!-- Curva de aprendizaje + Matriz de confusión -->
+            <div class="row g-3">
+                <div class="col-12 col-xl-7">
+                    <div class="tarjeta p-4 h-100">
+                        <span class="micro-titulo">Análisis</span>
+                        <h3 class="h6 fw-bold mt-1 mb-0">Curva de Aprendizaje</h3>
+                        <p class="texto-suave small mb-3">
+                            Eje X: volumen de datos · Eje Y: precisión. Pase el cursor sobre los puntos para ver el detalle.
+                        </p>
+                        <div class="altura-grafico">
+                            <canvas id="graficoCurva"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-5">
+                    <div class="tarjeta p-4 h-100">
+                        <span class="micro-titulo">Evaluación</span>
+                        <h3 class="h6 fw-bold mt-1 mb-0">Matriz de Confusión</h3>
+                        <p class="texto-suave small mb-3">
+                            Heatmap: intensidad proporcional a la cantidad de muestras.
+                        </p>
+                        <div class="d-flex justify-content-center">
+                            <div class="w-100" style="max-width: 340px; max-height: 300px;">
+                                <canvas id="graficoMatriz"></canvas>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mt-3">
+                            <div class="leyenda-calor">
+                                <span>Menos aciertos</span>
+                                <span class="barra-calor"></span>
+                                <span>Más aciertos</span>
+                            </div>
+                            <div class="leyenda-calor">
+                                <span class="punto-terminal punto-verde"></span>
+                                <span>Diagonal: predicciones correctas</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Desempeño por clase + Caja blanca del ID3 -->
+            <div class="row g-3 mt-0">
+                <div class="col-12 col-xl-7">
+                    <div class="tarjeta p-4 h-100">
+                        <span class="micro-titulo">Evaluación por Clase</span>
+                        <h3 class="h6 fw-bold mt-1 mb-3">Desempeño por Especie</h3>
+                        <div class="table-responsive">
+                            <table class="table tabla-clases align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Especie</th>
+                                        <th>Precisión</th>
+                                        <th>Recall</th>
+                                        <th>F1-Score</th>
+                                        <th>Muestras</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cuerpoTablaClases"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-5">
+                    <div class="tarjeta p-4 h-100" id="panelImportancia">
+                        <span class="micro-titulo">Caja Blanca</span>
+                        <h3 class="h6 fw-bold mt-1 mb-1">Qué aprendió el modelo</h3>
+                        <p class="texto-suave small mb-3">
+                            Peso de cada columna del CSV en las decisiones del árbol (solo ID3).
+                        </p>
+                        <div id="listaImportancia"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Renderizado dinámico del árbol ID3 -->
+        <div id="zonaArbol"></div>
+
+        <!-- Renderizado servidor: tarjeta ancha solo si el backend envía la imagen -->
+        {% if imagen_arbol %}
+        <div class="card glass-panel mt-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="card-title fw-bold mb-1">Estructura del Árbol de Decisión (ID3)</h5>
+                        <p class="form-text text-secondary mb-0">Representación gráfica de las reglas lógicas aprendidas por el modelo. Cada caja ocupa su propio espacio; deslice con la barra o amplíe con el zoom.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="boton-zoom" data-zoom="-" aria-label="Reducir">−</button>
+                        <span class="indicador-zoom">100%</span>
+                        <button type="button" class="boton-zoom" data-zoom="+" aria-label="Ampliar">+</button>
+                        <button type="button" class="boton-zoom" data-zoom="fit" aria-label="Ajustar a la pantalla">Ajustar</button>
+                    </div>
+                </div>
+                <div class="contenedor-arbol" id="contenedorArbolServidor">
+                    <div class="lienzo-arbol">
+                        <img src="data:image/png;base64,{{ imagen_arbol }}" alt="Árbol de Decisión" draggable="false">
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Empty state -->
+        <div id="panelVacio" class="tarjeta estado-vacio">
+            <i class="bi bi-cpu icono-estado"></i>
+            <p class="fw-bold fs-4 mb-2">Aún no hay resultados</p>
+            <p class="text-secondary fs-6 w-75 mx-auto">
+                Configure el algoritmo y la partición de datos en el panel izquierdo y presione
+                "Entrenar Modelo" para desplegar las métricas, la curva de aprendizaje y la matriz de confusión.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/entrenamiento.js') }}"></script>
+{% endblock %}

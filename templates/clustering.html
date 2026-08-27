@@ -1,0 +1,80 @@
+{% extends "layout.html" %}
+
+{% block titulo %}Clustering No Supervisado{% endblock %}
+
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/clustering.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<div class="row g-4">
+
+    <!-- Columna izquierda: KPI del codo -->
+    <div class="col-12 col-lg-4 col-xl-3">
+        <div class="tarjeta p-4 text-center h-100 d-flex flex-column justify-content-center">
+            <span class="micro-titulo">Aprendizaje No Supervisado</span>
+            <h2 class="h5 fw-bold mt-1 mb-1">K-Means · Método del Codo</h2>
+            <p class="texto-suave small mb-4">
+                📂 Fuente de Datos: Lectura en vivo desde archivo físico
+                <strong class="texto-suave">fisheriris.csv</strong>
+            </p>
+
+            <div id="estadoCarga" class="text-center my-4">
+                <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+                <span class="texto-suave small ms-2">Calculando clústeres...</span>
+            </div>
+
+            <div id="panel-indicadores" class="d-none">
+                <p class="kpi-etiqueta mb-2">K Óptimo Encontrado</p>
+                <p class="kpi-gigante mb-1" id="valorKOptimo">--</p>
+                <p class="kpi-gigante-sub mb-0" id="detalleKOptimo">
+                    Calculado matemáticamente con la distancia máxima a la recta (np.cross)
+                </p>
+            </div>
+
+            <div id="mensajeError" class="alert alerta-sitio mt-3 d-none" role="alert"></div>
+        </div>
+    </div>
+
+    <!-- Columna derecha: gráficas del codo y PCA -->
+    <div class="col-12 col-lg-8 col-xl-9">
+        <div class="row g-3">
+
+            <!-- Gráfica 1: método del codo -->
+            <div class="col-12 col-xl-6">
+                <div class="tarjeta p-4 h-100">
+                    <span class="micro-titulo">Análisis</span>
+                    <h3 class="h6 fw-bold mt-1 mb-0">Método del Codo (Inercia WCSS)</h3>
+                    <p class="texto-suave small mb-3">
+                        La inercia cae conforme crece K; el punto de quiebre más
+                        alejado de la recta define el K óptimo.
+                    </p>
+                    <div class="altura-grafico-clustering">
+                        <canvas id="graficoCodo"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfica 2: proyección PCA -->
+            <div class="col-12 col-xl-6">
+                <div class="tarjeta p-4 h-100">
+                    <span class="micro-titulo">Reducción de Dimensionalidad</span>
+                    <h3 class="h6 fw-bold mt-1 mb-0">Proyección PCA 2D</h3>
+                    <p class="texto-suave small mb-3">
+                        Cada punto del dataset proyectado en dos componentes,
+                        coloreado según el clúster asignado por K-Means.
+                    </p>
+                    <div class="altura-grafico-clustering">
+                        <canvas id="graficoPca"></canvas>
+                    </div>
+                    <div class="paleta-cluster" id="paleta-grupos"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/clustering.js') }}"></script>
+{% endblock %}

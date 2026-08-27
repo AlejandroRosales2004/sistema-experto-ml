@@ -1,0 +1,145 @@
+{% extends "layout.html" %}
+
+{% block titulo %}Clasificación de Muestras{% endblock %}
+
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/clasificacion.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<div class="row g-4">
+
+    <!-- Columna izquierda: formulario de entrada -->
+    <div class="col-12 col-lg-4 col-xl-3">
+        <div class="tarjeta p-4">
+            <span class="micro-titulo">Inferencia</span>
+            <h2 class="h5 fw-bold mt-1 mb-1">Clasificación</h2>
+            <p class="texto-suave small mb-4">
+                Cuatro medidas morfológicas en centímetros y el modelo entrenado.
+            </p>
+
+            <form id="formularioClasificacion" novalidate>
+                <div class="mb-4">
+                    <label class="form-label" for="longitud_sepalo">Longitud del sépalo</label>
+                    <input type="number" step="0.1" min="0.1" class="form-control"
+                           id="longitud_sepalo" name="longitud_sepalo" required placeholder="cm · Ej. 5.1">
+                    <div class="form-text text-secondary opacity-75 mt-1" style="font-size: 0.8rem;">
+                        Ingrese el valor en centímetros (Ej. 5.1). Use punto decimal.
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="ancho_sepalo">Ancho del sépalo</label>
+                    <input type="number" step="0.1" min="0.1" class="form-control"
+                           id="ancho_sepalo" name="ancho_sepalo" required placeholder="cm · Ej. 3.5">
+                    <div class="form-text text-secondary opacity-75 mt-1" style="font-size: 0.8rem;">
+                        Ingrese el valor en centímetros (Ej. 5.1). Use punto decimal.
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="longitud_petalo">Longitud del pétalo</label>
+                    <input type="number" step="0.1" min="0.1" class="form-control"
+                           id="longitud_petalo" name="longitud_petalo" required placeholder="cm · Ej. 1.4">
+                    <div class="form-text text-secondary opacity-75 mt-1" style="font-size: 0.8rem;">
+                        Ingrese el valor en centímetros (Ej. 5.1). Use punto decimal.
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="ancho_petalo">Ancho del pétalo</label>
+                    <input type="number" step="0.1" min="0.1" class="form-control"
+                           id="ancho_petalo" name="ancho_petalo" required placeholder="cm · Ej. 0.2">
+                    <div class="form-text text-secondary opacity-75 mt-1" style="font-size: 0.8rem;">
+                        Ingrese el valor en centímetros (Ej. 5.1). Use punto decimal.
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="modelo">Modelo entrenado</label>
+                    <select class="form-select" id="modelo" name="modelo" required>
+                        {% if modelos %}
+                            {% for modelo in modelos %}
+                            <option value="{{ modelo }}">{{ modelo }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="" selected disabled>No hay modelos entrenados</option>
+                        {% endif %}
+                    </select>
+                    <div class="form-text text-secondary opacity-75 mt-1" style="font-size: 0.8rem;">
+                        Seleccione el archivo con el conocimiento previo guardado para evaluar la nueva planta.
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-accion w-100" id="botonClasificar">
+                    Clasificar Planta
+                </button>
+            </form>
+
+            <div id="mensajeError" class="alert alerta-sitio mt-3 d-none" role="alert"></div>
+
+            <div id="indicadorCarga" class="text-center mt-3 d-none">
+                <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+                <span class="texto-suave small ms-2">Consultando al sistema experto...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna derecha: paneles de resultados -->
+    <div class="col-12 col-lg-8 col-xl-9">
+        <div id="panelResultados" class="d-none">
+
+            <!-- Panel 1 y 2: clase predicha + trazabilidad de reglas -->
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-md-5" id="tarjeta-medidas">
+                    <div class="tarjeta p-4 h-100 text-center d-flex flex-column justify-content-center">
+                        <span class="micro-titulo">Clase Predicha</span>
+                        <div class="avatar-clase mx-auto my-3" id="avatarClase">?</div>
+                        <h2 class="nombre-clase texto-degradado mb-2" id="tarjetaClase">--</h2>
+                        <div>
+                            <span class="insignia" id="tarjetaModelo">Modelo: --</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-7" id="tarjeta-trazabilidad">
+                    <div class="tarjeta p-4 h-100">
+                        <span class="micro-titulo">Trazabilidad</span>
+                        <h3 class="h6 fw-bold mt-1 mb-3">Reglas Lógicas del ID3</h3>
+                        <div class="terminal">
+                            <div class="terminal-cabecera">
+                                <span class="punto-terminal punto-rojo"></span>
+                                <span class="punto-terminal punto-ambar"></span>
+                                <span class="punto-terminal punto-verde"></span>
+                                <span class="terminal-titulo">reglas_id3.txt</span>
+                            </div>
+                            <pre class="terminal-cuerpo" id="tarjetaRuta">Consultando reglas del árbol...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 3: dictamen del LLM Groq -->
+            <div class="tarjeta p-4 tarjeta-dictamen">
+                <span class="micro-titulo">Explicabilidad</span>
+                <h3 class="h6 fw-bold mt-1 mb-1">Dictamen Botánico del Sistema Experto</h3>
+                <p class="texto-suave small mb-3">
+                    Justificación profesional generada por el LLM de Groq.
+                </p>
+                <div class="contenido-dictamen" id="contenedor-dictamen">
+                    <p class="mb-0">Espere la respuesta del experto...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty state -->
+        <div id="panelVacio" class="tarjeta estado-vacio">
+            <i class="bi bi-flower1 icono-estado"></i>
+            <p class="fw-bold fs-4 mb-2">Aún no hay clasificaciones</p>
+            <p class="text-secondary fs-6 w-75 mx-auto">
+                Ingrese las cuatro medidas morfológicas de una planta, seleccione un modelo entrenado
+                y presione "Clasificar Planta" para obtener el dictamen del sistema experto.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="{{ url_for('static', filename='js/clasificacion.js') }}"></script>
+{% endblock %}

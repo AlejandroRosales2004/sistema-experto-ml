@@ -1,0 +1,187 @@
+{% extends "layout.html" %}
+
+{% block titulo %}Explorador de Datos{% endblock %}
+
+{% block contenido %}
+{% if error %}
+    <div class="alert alerta-sitio" role="alert">{{ error }}</div>
+{% else %}
+
+    <!-- Fuente única de verdad: archivo físico -->
+    <div class="tarjeta p-3 mb-4 d-flex align-items-center">
+        <i class="bi bi-folder2-open texto-degradado fs-4 me-3"></i>
+        <span class="texto-suave small mb-0">📂 Fuente de Datos: Lectura en vivo desde archivo físico <strong class="texto-suave">fisheriris.csv</strong></span>
+    </div>
+
+    <!-- Resumen del dataset -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="tarjeta p-3 text-center">
+                <span class="kpi-etiqueta">Instancias</span>
+                <p class="kpi-valor texto-degradado mb-0">{{ estadisticas.total_instancias }}</p>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="tarjeta p-3 text-center">
+                <span class="kpi-etiqueta">Atributos</span>
+                <p class="kpi-valor texto-degradado mb-0">{{ estadisticas.total_atributos }}</p>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="tarjeta p-3 text-center">
+                <span class="kpi-etiqueta">Clases</span>
+                <p class="kpi-valor texto-degradado mb-0">{{ estadisticas.total_clases }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas por atributo: estadísticas descriptivas -->
+    <div class="row g-3 mb-4">
+        {% for atributo in estadisticas.atributos %}
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="tarjeta p-3 h-100">
+                <span class="micro-titulo">Atributo {{ loop.index }}</span>
+                <h3 class="h6 fw-bold mt-1 mb-3">{{ atributo.nombre }}</h3>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="estadistica-mini">
+                            <span class="etiqueta d-block text-uppercase fs-7">Mínimo</span>
+                            <span class="fs-4 fw-bold">{{ atributo.minimo }}</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="estadistica-mini">
+                            <span class="etiqueta d-block text-uppercase fs-7">Máximo</span>
+                            <span class="fs-4 fw-bold">{{ atributo.maximo }}</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="estadistica-mini">
+                            <span class="etiqueta d-block text-uppercase fs-7">Media</span>
+                            <span class="fs-4 fw-bold">{{ atributo.media }}</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="estadistica-mini">
+                            <span class="etiqueta d-block text-uppercase fs-7">Desv. Estándar</span>
+                            <span class="fs-4 fw-bold">{{ atributo.desviacion_estandar }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Distribución de clases -->
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="tarjeta p-4">
+                <span class="micro-titulo">Distribución</span>
+                <h3 class="h6 fw-bold mt-1 mb-1">Instancias por Clase</h3>
+                <p class="texto-suave small mb-3">
+                    Balance de clases del dataset: cada especie cuenta con la misma cantidad de muestras.
+                </p>
+                <div class="altura-grafico-pequeno">
+                    <canvas id="graficoDistribucion"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not error %}
+<script>
+    const estadisticasDatos = {{ estadisticas | tojson }};
+
+    const contexto = document.getElementById("graficoDistribucion").getContext("2d");
+    const etiquetasClases = Object.keys(estadisticasDatos.distribucion_clases);
+    const conteos = Object.values(estadisticasDatos.distribucion_clases);
+    const totalInstancias = estadisticasDatos.total_instancias;
+
+    const paresColores = [
+        ["#667eea", "#764ba2"],
+        ["#a78bfa", "#764ba2"],
+        ["#8b9cf7", "#667eea"]
+    ];
+
+    function crearDegradadoBarra(contexto, colorInicial, colorFinal) {
+        const degradado = contexto.createLinearGradient(0, 0, 0, 260);
+        degradado.addColorStop(0, colorInicial);
+        degradado.addColorStop(1, colorFinal);
+        return degradado;
+    }
+
+    const graficoDistribucion = new Chart(contexto, {
+        type: "bar",
+        data: {
+            labels: etiquetasClases,
+            datasets: [{
+                label: "Instancias",
+                data: conteos,
+                backgroundColor: etiquetasClases.map((_, indice) => {
+                    const par = paresColores[indice % paresColores.length];
+                    return crearDegradadoBarra(contexto, par[0], par[1]);
+                }),
+                borderRadius: 8,
+                maxBarThickness: 70
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: colorVariable("--tooltip-bg"),
+                    borderColor: colorVariable("--border-color"),
+                    borderWidth: 1,
+                    titleColor: colorVariable("--text-primary"),
+                    bodyColor: colorVariable("--text-secondary"),
+                    padding: 12,
+                    cornerRadius: 10,
+                    titleFont: { family: "Inter", weight: "600" },
+                    bodyFont: { family: "Inter", size: 11 },
+                    callbacks: {
+                        label: (elemento) => {
+                            const cantidad = elemento.parsed.y;
+                            const porcentaje = (cantidad / totalInstancias * 100).toFixed(1);
+                            return " " + cantidad + " instancias (" + porcentaje + " % del dataset)";
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: "Especie de flor",
+                        color: colorVariable("--text-secondary"),
+                        font: { family: "Inter", size: 10 }
+                    },
+                    ticks: { color: colorVariable("--text-secondary"), font: { size: 10 } },
+                    grid: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Número de instancias",
+                        color: colorVariable("--text-secondary"),
+                        font: { family: "Inter", size: 10 }
+                    },
+                    ticks: { color: colorVariable("--text-secondary"), font: { size: 10 }, stepSize: 10 },
+                    grid: { color: colorVariable("--border-color") }
+                }
+            }
+        }
+    });
+
+    aplicarColoresTema(graficoDistribucion);
+    registrarActualizacionTema(graficoDistribucion);
+</script>
+{% endif %}
+{% endblock %}
