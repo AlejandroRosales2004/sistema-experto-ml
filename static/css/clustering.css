@@ -1,0 +1,48 @@
+/* ==================================================================
+   Vista de clustering: KPI gigante, codo, PCA, paleta
+   ================================================================== */
+
+.kpi-gigante {
+    font-size: 4.5rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--acento-1), var(--acento-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 30px var(--acento-brillo));
+}
+
+.kpi-gigante-sub {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    letter-spacing: 0.05em;
+}
+
+.altura-grafico-clustering {
+    position: relative;
+    height: 330px;
+    max-height: 330px;
+}
+
+.paleta-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.paleta-cluster .item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.paleta-cluster .punto {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}

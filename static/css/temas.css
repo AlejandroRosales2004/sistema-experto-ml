@@ -1,0 +1,96 @@
+/* ==================================================================
+   SISTEMA ESTRICTO DE VARIABLES CSS — tema dual accesible
+   ================================================================== */
+
+/* POR DEFECTO: MODO OSCURO */
+:root {
+    --bg-body: #0f172a;
+    --bg-card: rgba(30, 41, 59, 0.6);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border-color: rgba(255, 255, 255, 0.1);
+    --input-bg: #1e293b;
+    --input-text: #f8fafc;
+
+    --sombra-tarjeta: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --tooltip-bg: rgba(15, 23, 42, 0.95);
+    --acento-1: #667eea;
+    --acento-2: #764ba2;
+    --acento-brillo: rgba(118, 75, 162, 0.45);
+    --enlace-activo: #a78bfa;
+    --error-texto: #fca5a5;
+    --orbe-1: rgba(102, 126, 234, 0.2);
+    --orbe-2: rgba(118, 75, 162, 0.16);
+    --orbe-3: rgba(34, 211, 238, 0.08);
+}
+
+/* MODO CLARO */
+body.light-mode {
+    --bg-body: #f1f5f9;
+    --bg-card: rgba(255, 255, 255, 0.85);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --border-color: rgba(0, 0, 0, 0.1);
+    --input-bg: #ffffff;
+    --input-text: #0f172a;
+
+    --sombra-tarjeta: 0 8px 32px rgba(0, 0, 0, 0.05);
+    --tooltip-bg: rgba(255, 255, 255, 0.98);
+    --acento-brillo: rgba(118, 75, 162, 0.25);
+    --enlace-activo: #6d28d9;
+    --error-texto: #b91c1c;
+    --orbe-1: rgba(102, 126, 234, 0.1);
+    --orbe-2: rgba(118, 75, 162, 0.06);
+    --orbe-3: transparent;
+}
+
+/* ------------------------------------------------------------------
+   Base global: todo el texto hereda las variables
+   ------------------------------------------------------------------ */
+html, body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--bg-body);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+body::before, body::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    border-radius: 50%;
+    filter: blur(90px);
+    pointer-events: none;
+    transition: background 0.3s ease;
+}
+
+body::before {
+    top: -15%;
+    right: -10%;
+    width: 560px;
+    height: 560px;
+    background: radial-gradient(circle, var(--orbe-1), transparent 65%);
+}
+
+body::after {
+    bottom: -20%;
+    left: -10%;
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, var(--orbe-2), transparent 65%);
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+.contenedor-app {
+    max-width: 1480px;
+    margin-inline: auto;
+}
