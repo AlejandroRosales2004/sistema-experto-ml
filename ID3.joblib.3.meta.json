@@ -1,0 +1,15 @@
+{
+  "algoritmo": "ID3",
+  "exactitud_cv_media": 0.9533,
+  "exactitud_cv_std": 0.034,
+  "exactitud_holdout": 1.0,
+  "f1_score": 1.0,
+  "profundidad_arbol": 5,
+  "hojas_arbol": 8,
+  "importancia_variables": {
+    "Longitud del sépalo (cm)": 0.0,
+    "Ancho del sépalo (cm)": 0.0195,
+    "Longitud del pétalo (cm)": 0.8611,
+    "Ancho del pétalo (cm)": 0.1194
+  }
+}

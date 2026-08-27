@@ -1,0 +1,10 @@
+{
+  "algoritmo": "KNN",
+  "exactitud_cv_media": 0.9667,
+  "exactitud_cv_std": 0.0211,
+  "exactitud_holdout": 0.9778,
+  "f1_score": 0.9778,
+  "n_neighbors": 3,
+  "weights": "uniform",
+  "metrica_distancia": "minkowski"
+}
